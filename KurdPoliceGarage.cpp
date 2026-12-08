@@ -9,6 +9,7 @@ IMPORT void scriptWait(DWORD time);
 IMPORT void nativeInit(UINT64 hash);
 IMPORT void nativePush64(UINT64 val);
 IMPORT PUINT64 nativeCall();
+IMPORT PUINT64 getGlobalPtr(int globalId);
 
 typedef DWORD Void;
 typedef int Any;
@@ -48,6 +49,12 @@ namespace PLAYER {
 namespace ENTITY {
     static Vector3 GET_ENTITY_COORDS(Entity entity, BOOL alive) { return invoke<Vector3>(0x3FEF770D40960D5A, entity, alive); }
     static BOOL DOES_ENTITY_EXIST(Entity entity) { return invoke<BOOL>(0x7239B21A38F536BA, entity); }
+    static void SET_ENTITY_AS_MISSION_ENTITY(Entity entity, BOOL p1, BOOL p2) { invoke<Void>(0xAD738C3085FE7E11, entity, p1, p2); }
+}
+namespace NETWORK {
+    static void NETWORK_REGISTER_ENTITY_AS_NETWORKED(Entity entity) { invoke<Void>(0x06FAACD625D80CAA, entity); }
+    static int VEH_TO_NET(Vehicle vehicle) { return invoke<int>(0xB4C94523F023419C, vehicle); }
+    static void SET_NETWORK_ID_EXISTS_ON_ALL_MACHINES(int netId, BOOL toggle) { invoke<Void>(0xE05E81A888FA63C8, netId, toggle); }
 }
 namespace GAMEPLAY {
     static Hash GET_HASH_KEY(char* string) { return invoke<Hash>(0xD24D37CC275948CC, string); }
@@ -76,6 +83,10 @@ namespace VEHICLE {
     static BOOL SET_VEHICLE_ON_GROUND_PROPERLY(Vehicle vehicle) { return invoke<BOOL>(0x49733E92263139D1, vehicle); }
     static void SET_VEHICLE_COLOURS(Vehicle vehicle, int colorPrimary, int colorSecondary) { invoke<Void>(0x4F1D4BE3A7F24601, vehicle, colorPrimary, colorSecondary); }
     static void SET_VEHICLE_WINDOW_TINT(Vehicle vehicle, int tint) { invoke<Void>(0x57C51E6BAD752696, vehicle, tint); }
+    static void SET_VEHICLE_IS_STOLEN(Vehicle vehicle, BOOL isStolen) { invoke<Void>(0x67B2C79AA7FF5738, vehicle, isStolen); }
+}
+namespace DECORATOR {
+    static void DECOR_SET_INT(Entity entity, char* propertyName, int value) { invoke<Void>(0x0CE3AA5E1CA19E10, entity, propertyName, value); }
 }
 namespace PED {
     static void SET_PED_INTO_VEHICLE(Ped ped, Vehicle vehicle, int seatIndex) { invoke<Void>(0xF75B0D629E1C063D, ped, vehicle, seatIndex); }
@@ -93,7 +104,6 @@ namespace CONTROLS {
     static BOOL IS_CONTROL_JUST_PRESSED(int inputGroup, int control) { return invoke<BOOL>(0x580417101DDB492F, inputGroup, control); }
     static BOOL IS_DISABLED_CONTROL_JUST_PRESSED(int inputGroup, int control) { return invoke<BOOL>(0x91AEF906BCA88877, inputGroup, control); }
 }
-
 struct PoliceCar {
     std::string displayName;
     std::string modelName;
@@ -149,16 +159,37 @@ void SpawnSelectedCar(PoliceCar car) {
     }
 
     if (lastSpawnedCar != 0 && ENTITY::DOES_ENTITY_EXIST(lastSpawnedCar)) {
+        ENTITY::SET_ENTITY_AS_MISSION_ENTITY(lastSpawnedCar, true, true);
         VEHICLE::DELETE_VEHICLE(&lastSpawnedCar);
     }
+
+    // Krdnaway qfli spawn krdni sayara la Online
+    if (getGlobalPtr(4540731) != nullptr) *getGlobalPtr(4540731) = 1;
+    if (getGlobalPtr(4268340) != nullptr) *getGlobalPtr(4268340) = 1;
 
     Ped playerPed = PLAYER::PLAYER_PED_ID();
     Vector3 pos = ENTITY::GET_ENTITY_COORDS(playerPed, true);
 
-    // Spawn rek la shweni yaryzan yan tanishti ba 100% grenti
-    Vehicle veh = VEHICLE::CREATE_VEHICLE(vehHash, pos.x + 2.0f, pos.y, pos.z, 90.0f, true, false);
+    // isNetwork = true bo away lay hawrekansht 100% dyar bet
+    Vehicle veh = VEHICLE::CREATE_VEHICLE(vehHash, pos.x, pos.y, pos.z, 90.0f, true, false);
+    
+    // Agar ba Network=true spawn nabu, ba false drusti akat w pashan tómari akat la Network
+    if (!ENTITY::DOES_ENTITY_EXIST(veh)) {
+        veh = VEHICLE::CREATE_VEHICLE(vehHash, pos.x, pos.y, pos.z, 90.0f, false, false);
+        if (ENTITY::DOES_ENTITY_EXIST(veh)) {
+            NETWORK::NETWORK_REGISTER_ENTITY_AS_NETWORKED(veh);
+        }
+    }
+
     if (ENTITY::DOES_ENTITY_EXIST(veh)) {
         lastSpawnedCar = veh;
+        ENTITY::SET_ENTITY_AS_MISSION_ENTITY(veh, true, true);
+        
+        int netId = NETWORK::VEH_TO_NET(veh);
+        NETWORK::SET_NETWORK_ID_EXISTS_ON_ALL_MACHINES(netId, true);
+
+        DECORATOR::DECOR_SET_INT(veh, "MPBitset", 0);
+        VEHICLE::SET_VEHICLE_IS_STOLEN(veh, false);
         VEHICLE::SET_VEHICLE_ON_GROUND_PROPERLY(veh);
 
         if (car.isVIP) {
@@ -168,9 +199,9 @@ void SpawnSelectedCar(PoliceCar car) {
 
         PED::SET_PED_INTO_VEHICLE(playerPed, veh, -1);
         STREAMING::SET_MODEL_AS_NO_LONGER_NEEDED(vehHash);
-        ShowNotification("~g~Sayaray Police amadaya!");
+        ShowNotification("~g~Sayaray Police bo Online amadaya!");
     } else {
-        ShowNotification("~r~CREATE_VEHICLE ish nakat!");
+        ShowNotification("~r~Kisha haya la Spawn!");
     }
 }
 
@@ -298,4 +329,3 @@ BOOL APIENTRY DllMain(HMODULE hInstance, DWORD reason, LPVOID lpReserved) {
     }
     return TRUE;
 }
-
