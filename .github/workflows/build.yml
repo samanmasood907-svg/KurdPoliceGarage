@@ -19,40 +19,16 @@ jobs:
     - name: Setup MSVC Compiler
       uses: ilammy/msvc-dev-cmd@v1
 
-    - name: Find Headers, Generate Lib and Compile
+    - name: Compile ASI
       shell: powershell
       run: |
         $mainH = Get-ChildItem -Path "old_repo" -Filter "main.h" -Recurse | Select-Object -First 1
         New-Item -ItemType Directory -Force -Path inc
         Copy-Item "$($mainH.DirectoryName)\*.h" -Destination inc\
         
-        $existingLib = Get-ChildItem -Path "old_repo" -Filter "*.lib" -Recurse | Select-Object -First 1
-        if ($existingLib) {
-            Copy-Item "$($existingLib.FullName)" -Destination "ScriptHookV.lib"
-        } else {
-            @"
-        LIBRARY ScriptHookV
-        EXPORTS
-            ?scriptRegister@@YAXPEAUHINSTANCE__@@P6AXXZ@Z
-            ?scriptUnregister@@YAXPEAUHINSTANCE__@@@Z
-            ?scriptWait@@YAXK@Z
-            ?nativeInit@@YAX_K@Z
-            ?nativePush64@@YAX_K@Z
-            ?nativeCall@@YAPEA_KXZ
-            ?getGlobalPtr@@YAPEA_KH@Z
-            ?worldGetAllVehicles@@YAHPEAHH@Z
-            ?worldGetAllPeds@@YAHPEAHH@Z
-            ?worldGetAllObjects@@YAHPEAHH@Z
-            ?worldGetAllPickups@@YAHPEAHH@Z
-            ?getScriptHandleBaseAddress@@YAPEAEH@Z
-            ?presentCallbackRegister@@YAXP6AXPEAX@Z@Z
-            ?presentCallbackUnregister@@YAXP6AXPEAX@Z@Z
-            ?keyboardHandlerRegister@@YAXP6AXKGEHHH@Z@Z
-            ?keyboardHandlerUnregister@@YAXP6AXKGEHHH@Z@Z
-            ?getGameVersion@@YA?AW4eGameVersion@@XZ
-        "@ | Out-File -Encoding ASCII ScriptHookV.def
-            lib /def:ScriptHookV.def /out:ScriptHookV.lib /machine:x64
-        }
+        $def = "LIBRARY ScriptHookV`nEXPORTS`n?scriptRegister@@YAXPEAUHINSTANCE__@@P6AXXZ@Z`n?scriptUnregister@@YAXPEAUHINSTANCE__@@@Z`n?scriptWait@@YAXK@Z`n?nativeInit@@YAX_K@Z`n?nativePush64@@YAX_K@Z`n?nativeCall@@YAPEA_KXZ`n?getGlobalPtr@@YAPEA_KH@Z`n?worldGetAllVehicles@@YAHPEAHH@Z`n?worldGetAllPeds@@YAHPEAHH@Z`n?worldGetAllObjects@@YAHPEAHH@Z`n?worldGetAllPickups@@YAHPEAHH@Z`n?getScriptHandleBaseAddress@@YAPEAEH@Z`n?presentCallbackRegister@@YAXP6AXPEAX@Z@Z`n?presentCallbackUnregister@@YAXP6AXPEAX@Z@Z`n?keyboardHandlerRegister@@YAXP6AXKGEHHH@Z@Z`n?keyboardHandlerUnregister@@YAXP6AXKGEHHH@Z@Z`n?getGameVersion@@YA?AW4eGameVersion@@XZ"
+        Set-Content -Path "ScriptHookV.def" -Value $def -Encoding ASCII
+        lib /def:ScriptHookV.def /out:ScriptHookV.lib /machine:x64
         
         cl /LD /EHsc /O2 KurdPoliceGarage.cpp ScriptHookV.lib user32.lib /Fe:KurdPoliceGarage.asi
 
