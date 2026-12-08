@@ -1,1 +1,32 @@
+name: Build KurdPoliceGarage ASI
 
+on: [push]
+
+jobs:
+  build:
+    runs-on: windows-latest
+
+    steps:
+    - name: Checkout KurdPoliceGarage
+      uses: actions/checkout@v4
+
+    - name: Checkout SDK from KurdRoleSelector
+      uses: actions/checkout@v4
+      with:
+        repository: samanmasood907-svg/KurdRoleSelector
+        path: sdk_temp
+
+    - name: Setup MSVC Compiler
+      uses: ilammy/msvc-dev-cmd@v1
+
+    - name: Copy SDK and Compile
+      run: |
+        xcopy /E /I /Y sdk_temp\inc inc
+        xcopy /E /I /Y sdk_temp\lib lib
+        cl /LD /EHsc /O2 KurdPoliceGarage.cpp lib/ScriptHookV.lib user32.lib /Fe:KurdPoliceGarage.asi
+
+    - name: Upload ASI Artifact
+      uses: actions/upload-artifact@v4
+      with:
+        name: KurdPoliceGarage-ASI
+        path: KurdPoliceGarage.asi
