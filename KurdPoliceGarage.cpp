@@ -163,17 +163,13 @@ void SpawnSelectedCar(PoliceCar car) {
         VEHICLE::DELETE_VEHICLE(&lastSpawnedCar);
     }
 
-    // Krdnaway qfli spawn krdni sayara la Online
-    if (getGlobalPtr(4540731) != nullptr) *getGlobalPtr(4540731) = 1;
-    if (getGlobalPtr(4268340) != nullptr) *getGlobalPtr(4268340) = 1;
+    *getGlobalPtr(4540731) = 1;
+    *getGlobalPtr(4268340) = 1;
 
     Ped playerPed = PLAYER::PLAYER_PED_ID();
     Vector3 pos = ENTITY::GET_ENTITY_COORDS(playerPed, true);
 
-    // isNetwork = true bo away lay hawrekansht 100% dyar bet
     Vehicle veh = VEHICLE::CREATE_VEHICLE(vehHash, pos.x, pos.y, pos.z, 90.0f, true, false);
-    
-    // Agar ba Network=true spawn nabu, ba false drusti akat w pashan tómari akat la Network
     if (!ENTITY::DOES_ENTITY_EXIST(veh)) {
         veh = VEHICLE::CREATE_VEHICLE(vehHash, pos.x, pos.y, pos.z, 90.0f, false, false);
         if (ENTITY::DOES_ENTITY_EXIST(veh)) {
@@ -184,7 +180,7 @@ void SpawnSelectedCar(PoliceCar car) {
     if (ENTITY::DOES_ENTITY_EXIST(veh)) {
         lastSpawnedCar = veh;
         ENTITY::SET_ENTITY_AS_MISSION_ENTITY(veh, true, true);
-        
+
         int netId = NETWORK::VEH_TO_NET(veh);
         NETWORK::SET_NETWORK_ID_EXISTS_ON_ALL_MACHINES(netId, true);
 
