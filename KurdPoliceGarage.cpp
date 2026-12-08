@@ -106,7 +106,8 @@ namespace CONTROLS {
 }
 struct PoliceCar {
     std::string displayName;
-    std::string modelName;
+    std::string primaryModel;
+    std::string fallbackModel;
     bool isVIP;
 };
 
@@ -120,10 +121,9 @@ int selectedIndex = 0;
 Vehicle lastSpawnedCar = 0;
 
 std::vector<PoliceCar> policeCars = {
-    {"1. FIB SUV VIP (Barewbar)", "fbi2", true},
-    {"2. FIB Buffalo (Jegri Police)", "fbi", false},
-    {"3. Police Interceptor (Afsar)", "police3", false},
-    {"4. Sheriff SUV (Afsari Taybat)", "sheriff2", false}
+    {"1. Baller Armored (Barewbar)", "baller6", "fbi2", true},
+    {"2. FIB Buffalo (Jegri Police)", "fbi", "police3", false},
+    {"3. Dorado Cruiser (Afsari Police)", "poldorado", "sheriff2", false}
 };
 
 void ShowNotification(const char* msg) {
@@ -144,13 +144,24 @@ void DrawText2D(const char* text, float x, float y, float scale, int r, int g, i
 }
 
 void SpawnSelectedCar(PoliceCar car) {
-    Hash vehHash = GAMEPLAY::GET_HASH_KEY((char*)car.modelName.c_str());
+    Hash vehHash = GAMEPLAY::GET_HASH_KEY((char*)car.primaryModel.c_str());
 
     STREAMING::REQUEST_MODEL(vehHash);
     int timeout = 0;
-    while (!STREAMING::HAS_MODEL_LOADED(vehHash) && timeout < 200) {
+    while (!STREAMING::HAS_MODEL_LOADED(vehHash) && timeout < 120) {
         WAIT(10);
         timeout++;
+    }
+
+    // Agar modeli saraky (baller6 yan poldorado) la washanakay toda nabu, yadagaka bakar dahenet
+    if (!STREAMING::HAS_MODEL_LOADED(vehHash)) {
+        vehHash = GAMEPLAY::GET_HASH_KEY((char*)car.fallbackModel.c_str());
+        STREAMING::REQUEST_MODEL(vehHash);
+        timeout = 0;
+        while (!STREAMING::HAS_MODEL_LOADED(vehHash) && timeout < 120) {
+            WAIT(10);
+            timeout++;
+        }
     }
 
     if (!STREAMING::HAS_MODEL_LOADED(vehHash)) {
@@ -163,8 +174,8 @@ void SpawnSelectedCar(PoliceCar car) {
         VEHICLE::DELETE_VEHICLE(&lastSpawnedCar);
     }
 
-    *getGlobalPtr(4540731) = 1;
-    *getGlobalPtr(4268340) = 1;
+    if (getGlobalPtr(4540731) != nullptr) *getGlobalPtr(4540731) = 1;
+    if (getGlobalPtr(4268340) != nullptr) *getGlobalPtr(4268340) = 1;
 
     Ped playerPed = PLAYER::PLAYER_PED_ID();
     Vector3 pos = ENTITY::GET_ENTITY_COORDS(playerPed, true);
@@ -204,7 +215,7 @@ void SpawnSelectedCar(PoliceCar car) {
 void DrawKurdistanMenu() {
     float menuX = 0.5f;
     float menuW = 0.36f;
-    float stripeH = 0.075f;
+    float stripeH = 0.068f;
     float topY = 0.22f;
 
     GRAPHICS::DRAW_RECT(menuX, topY + (stripeH * 0.5f), menuW, stripeH, 215, 25, 32, 235);
@@ -218,12 +229,12 @@ void DrawKurdistanMenu() {
 
     int total = (int)policeCars.size();
     for (int i = 0; i < total; i++) {
-        float itemY = topY + 0.052f + (i * 0.038f);
+        float itemY = topY + 0.055f + (i * 0.043f);
         if (i == selectedIndex) {
             std::string activeText = "> " + policeCars[i].displayName + " <";
-            DrawText2D(activeText.c_str(), menuX, itemY, 0.39f, 255, 230, 0, 255);
+            DrawText2D(activeText.c_str(), menuX, itemY, 0.40f, 255, 230, 0, 255);
         } else {
-            DrawText2D(policeCars[i].displayName.c_str(), menuX, itemY, 0.36f, 255, 255, 255, 255);
+            DrawText2D(policeCars[i].displayName.c_str(), menuX, itemY, 0.37f, 255, 255, 255, 255);
         }
     }
 
