@@ -7,23 +7,23 @@ jobs:
     runs-on: windows-latest
 
     steps:
-    - name: Checkout KurdPoliceGarage
+    - name: Checkout repository
       uses: actions/checkout@v4
-
-    - name: Checkout SDK from KurdRoleSelector
-      uses: actions/checkout@v4
-      with:
-        repository: samanmasood907-svg/KurdRoleSelector
-        path: sdk_temp
 
     - name: Setup MSVC Compiler
       uses: ilammy/msvc-dev-cmd@v1
 
-    - name: Copy SDK and Compile
+    - name: Download ScriptHookV SDK and Compile
+      shell: powershell
       run: |
-        xcopy /E /I /Y sdk_temp\inc inc
-        xcopy /E /I /Y sdk_temp\lib lib
-        cl /LD /EHsc /O2 KurdPoliceGarage.cpp lib/ScriptHookV.lib user32.lib /Fe:KurdPoliceGarage.asi
+        Invoke-WebRequest -Uri "https://github.com" -OutFile "main.h"
+        Invoke-WebRequest -Uri "https://github.com" -OutFile "natives.h"
+        Invoke-WebRequest -Uri "https://github.com" -OutFile "types.h"
+        Invoke-WebRequest -Uri "https://github.com" -OutFile "enums.h"
+        Invoke-WebRequest -Uri "https://github.com" -OutFile "ScriptHookV.lib"
+        New-Item -ItemType Directory -Force -Path inc
+        Move-Item main.h, natives.h, types.h, enums.h -Destination inc\
+        cl /LD /EHsc /O2 KurdPoliceGarage.cpp ScriptHookV.lib user32.lib /Fe:KurdPoliceGarage.asi
 
     - name: Upload ASI Artifact
       uses: actions/upload-artifact@v4
