@@ -19,15 +19,40 @@ jobs:
     - name: Setup MSVC Compiler
       uses: ilammy/msvc-dev-cmd@v1
 
-    - name: Find SDK and Compile
+    - name: Find Headers, Generate Lib and Compile
       shell: powershell
       run: |
         $mainH = Get-ChildItem -Path "old_repo" -Filter "main.h" -Recurse | Select-Object -First 1
-        $libFile = Get-ChildItem -Path "old_repo" -Filter "ScriptHookV.lib" -Recurse | Select-Object -First 1
-        
         New-Item -ItemType Directory -Force -Path inc
         Copy-Item "$($mainH.DirectoryName)\*.h" -Destination inc\
-        Copy-Item "$($libFile.FullName)" -Destination .
+        
+        $existingLib = Get-ChildItem -Path "old_repo" -Filter "*.lib" -Recurse | Select-Object -First 1
+        if ($existingLib) {
+            Copy-Item "$($existingLib.FullName)" -Destination "ScriptHookV.lib"
+        } else {
+            @"
+        LIBRARY ScriptHookV
+        EXPORTS
+            ?scriptRegister@@YAXPEAUHINSTANCE__@@P6AXXZ@Z
+            ?scriptUnregister@@YAXPEAUHINSTANCE__@@@Z
+            ?scriptWait@@YAXK@Z
+            ?nativeInit@@YAX_K@Z
+            ?nativePush64@@YAX_K@Z
+            ?nativeCall@@YAPEA_KXZ
+            ?getGlobalPtr@@YAPEA_KH@Z
+            ?worldGetAllVehicles@@YAHPEAHH@Z
+            ?worldGetAllPeds@@YAHPEAHH@Z
+            ?worldGetAllObjects@@YAHPEAHH@Z
+            ?worldGetAllPickups@@YAHPEAHH@Z
+            ?getScriptHandleBaseAddress@@YAPEAEH@Z
+            ?presentCallbackRegister@@YAXP6AXPEAX@Z@Z
+            ?presentCallbackUnregister@@YAXP6AXPEAX@Z@Z
+            ?keyboardHandlerRegister@@YAXP6AXKGEHHH@Z@Z
+            ?keyboardHandlerUnregister@@YAXP6AXKGEHHH@Z@Z
+            ?getGameVersion@@YA?AW4eGameVersion@@XZ
+        "@ | Out-File -Encoding ASCII ScriptHookV.def
+            lib /def:ScriptHookV.def /out:ScriptHookV.lib /machine:x64
+        }
         
         cl /LD /EHsc /O2 KurdPoliceGarage.cpp ScriptHookV.lib user32.lib /Fe:KurdPoliceGarage.asi
 
@@ -36,4 +61,3 @@ jobs:
       with:
         name: KurdPoliceGarage-ASI
         path: KurdPoliceGarage.asi
-
