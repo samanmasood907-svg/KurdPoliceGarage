@@ -7,22 +7,28 @@ jobs:
     runs-on: windows-latest
 
     steps:
-    - name: Checkout repository
+    - name: Checkout KurdPoliceGarage
       uses: actions/checkout@v4
+
+    - name: Checkout KurdRoleSelector SDK
+      uses: actions/checkout@v4
+      with:
+        repository: samanmasood907-svg/KurdRoleSelector
+        path: old_repo
 
     - name: Setup MSVC Compiler
       uses: ilammy/msvc-dev-cmd@v1
 
-    - name: Download ScriptHookV SDK and Compile
+    - name: Find SDK and Compile
       shell: powershell
       run: |
-        Invoke-WebRequest -Uri "https://github.com" -OutFile "main.h"
-        Invoke-WebRequest -Uri "https://github.com" -OutFile "natives.h"
-        Invoke-WebRequest -Uri "https://github.com" -OutFile "types.h"
-        Invoke-WebRequest -Uri "https://github.com" -OutFile "enums.h"
-        Invoke-WebRequest -Uri "https://github.com" -OutFile "ScriptHookV.lib"
+        $mainH = Get-ChildItem -Path "old_repo" -Filter "main.h" -Recurse | Select-Object -First 1
+        $libFile = Get-ChildItem -Path "old_repo" -Filter "ScriptHookV.lib" -Recurse | Select-Object -First 1
+        
         New-Item -ItemType Directory -Force -Path inc
-        Move-Item main.h, natives.h, types.h, enums.h -Destination inc\
+        Copy-Item "$($mainH.DirectoryName)\*.h" -Destination inc\
+        Copy-Item "$($libFile.FullName)" -Destination .
+        
         cl /LD /EHsc /O2 KurdPoliceGarage.cpp ScriptHookV.lib user32.lib /Fe:KurdPoliceGarage.asi
 
     - name: Upload ASI Artifact
@@ -30,3 +36,4 @@ jobs:
       with:
         name: KurdPoliceGarage-ASI
         path: KurdPoliceGarage.asi
+
