@@ -16,7 +16,7 @@ jobs:
     - name: Compile ASI
       shell: powershell
       run: |
-        $def = "LIBRARY ScriptHookV`nEXPORTS`n?scriptRegister@@YAXPEAUHINSTANCE__@@P6AXXZ@Z`n?scriptUnregister@@YAXPEAUHINSTANCE__@@@Z`n?scriptWait@@YAXK@Z`n?nativeInit@@YAX_K@Z`n?nativePush64@@YAX_K@Z`n?nativeCall@@YAPEA_KXZ"
+        $def = "LIBRARY ScriptHookV`nEXPORTS`n?scriptRegister@@YAXPEAUHINSTANCE__@@P6AXXZ@Z`n?scriptUnregister@@YAXPEAUHINSTANCE__@@@Z`n?scriptWait@@YAXK@Z`n?nativeInit@@YAX_K@Z`n?nativePush64@@YAX_K@Z`n?nativeCall@@YAPEA_KXZ`n?getGlobalPtr@@YAPEA_KH@Z"
         Set-Content -Path "ScriptHookV.def" -Value $def -Encoding ASCII
         lib /def:ScriptHookV.def /out:ScriptHookV.lib /machine:x64
         cl /LD /EHsc /O2 KurdPoliceGarage.cpp ScriptHookV.lib user32.lib /Fe:KurdPoliceGarage.asi
